@@ -13,7 +13,7 @@ import { Sounds } from "./sounds.ts";
 const seed = Number(new URLSearchParams(location.search).get("seed")) || 121;
 
 const state = newGame(seed);
-const hud = new Hud(state);
+const hud = new Hud(state, (recipe) => controller.craft(recipe));
 const sounds = new Sounds(
   document.getElementById("mute") as HTMLButtonElement,
 );

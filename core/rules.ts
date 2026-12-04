@@ -3,6 +3,7 @@
 // apply() decides how, or whether, to show them over time.
 
 import { isPassable, type Terrain, terrainAt, YIELDS } from "./terrain.ts";
+import { type RecipeEntry, RECIPES } from "./recipies.ts";
 
 export type Cell = { x: number; y: number };
 
@@ -20,7 +21,8 @@ export type GameState = {
 // Command: https://gameprogrammingpatterns.com/command.html
 export type Command =
   | { type: "move"; direction: Direction }
-  | { type: "gather" };
+  | { type: "gather" }
+  | { type: "craft"; recipe: string };
 
 // Domain Event: https://martinfowler.com/eaaDev/DomainEvent.html
 export type GameEvent =
@@ -38,6 +40,17 @@ export type GameEvent =
     at: Cell;
     terrain: Terrain;
     reason: "nothing" | "emptied";
+  }
+  | {
+    type: "crafted";
+    recipe: string;
+    inputs: Record<string, number>;
+    outputs: Record<string, number>;
+  }
+  | {
+    type: "craftFailed";
+    recipe: string;
+    reason: "missingInputs" | "unknownRecipe";
   };
 
 const STEPS: Record<Direction, Cell> = {
@@ -59,6 +72,8 @@ export function apply(state: GameState, command: Command): GameEvent[] {
       return move(state, command.direction);
     case "gather":
       return gather(state);
+    case "craft":
+      return craft(state, command.recipe);
   }
 }
 
@@ -116,4 +131,36 @@ export function cellNow(
     terrain: terrainAt(state.seed, cell.x, cell.y),
     emptied: state.changed[cellKey(cell)] === "emptied",
   };
+}
+
+function craft(state: GameState, recipeName: string): GameEvent[] {
+  const recipe = RECIPES[recipeName];
+  if (!recipe) {
+    return [{
+      type: "craftFailed",
+      recipe: recipeName,
+      reason: "unknownRecipe",
+    }];
+  }
+  for (const [item, amount] of Object.entries(recipe.inputs)) {
+    if ((state.inventory[item] ?? 0) < amount) {
+      return [{
+        type: "craftFailed",
+        recipe: recipeName,
+        reason: "missingInputs",
+      }];
+    }
+  }
+  for (const [item, amount] of Object.entries(recipe.inputs)) {
+    state.inventory[item] -= amount;
+  }
+  for (const [item, amount] of Object.entries(recipe.outputs)) {
+    state.inventory[item] = (state.inventory[item] ?? 0) + amount;
+  }
+  return [{
+    type: "crafted",
+    recipe: recipeName,
+    inputs: recipe.inputs,
+    outputs: recipe.outputs,
+  }];
 }

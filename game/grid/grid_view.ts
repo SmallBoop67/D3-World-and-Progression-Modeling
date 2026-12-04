@@ -10,9 +10,9 @@ const VIEW_HEIGHT = 600;
 const WALK_MS = 120;
 const BUMP_MS = 60;
 const MARKER_COLOR = 0xf5e6a8;
-const BUMP_COLOR = 0xe0533d;
+export const BUMP_COLOR = 0xe0533d;
 const EMPTIED_COLOR = 0x3b3a33;
-const COLLECT_COLOR = 0x00cc00;
+export const COLLECT_COLOR = 0x00cc00;
 const TERRAIN_COLORS: Record<Terrain, number> = {
   Diamond: 0x0099ff,
   Grassland: 0x5d9e4a,
@@ -94,6 +94,12 @@ export class GridView extends Phaser.Scene {
         this.drawCellsAround(event.at);
         return Promise.resolve();
       case "gatherFailed":
+        this.collect(BUMP_COLOR);
+        return Promise.resolve();
+      case "crafted":
+        this.collect(COLLECT_COLOR);
+        return Promise.resolve();
+      case "craftFailed":
         this.collect(BUMP_COLOR);
         return Promise.resolve();
       default:

@@ -36,6 +36,10 @@ export class Controller {
     addEventListener("blur", () => this.held = []);
   }
 
+  craft(recipe: string) {
+    this.pressed = { type: "craft", recipe };
+    this.next();
+  }
   private keyDown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 

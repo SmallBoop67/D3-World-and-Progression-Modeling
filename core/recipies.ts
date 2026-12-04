@@ -27,11 +27,11 @@ export const RECIPES: Recipies = {
     outputs: { iron_pickaxe: 1 },
   },
   Anvil: {
-    inputs: { iron: 20, stone: 10 },
+    inputs: { iron: 20, stone: 10, iron_pickaxe: 1 },
     outputs: { Anvil: 1 },
   },
   iron_mallet: {
-    inputs: { iron: 3, stick: 1 },
+    inputs: { iron: 3, stick: 1, iron_pickaxe: 1 },
     outputs: { iron_mallet: 1 },
   },
   golden_crown: {
