@@ -2,34 +2,32 @@
 // so the world can be effectively unbounded while saved state stays small.
 
 export type Terrain =
-  | "Pastoral_Plains"
-  | "Fertile_Forests"
-  | "Lush_Lakes"
-  | "Big_Boulders";
+  | "Grassland"
+  | "Stone_Quary"
+  | "Iron_Mines"
+  | "Gold_Deposits";
 
 export function terrainAt(seed: number, x: number, y: number): Terrain {
   const raw = 0.65 * noise(seed, x, y, 9) + 0.35 * noise(seed + 1, x, y, 3);
   // Every game starts at the origin, so flatten the land there. Otherwise some
   // seeds would start inside a lake or walled into a pocket.
   const height = 0.5 + (raw - 0.5) * Math.min(1, Math.hypot(x, y) / 10);
-  if (height < 0.3) return "Lush_Lakes";
-  if (height > 0.7) return "Big_Boulders";
-  return noise(seed + 2, x, y, 6) < 0.45
-    ? "Fertile_Forests"
-    : "Pastoral_Plains";
+  if (height < 0.25) return "Iron_Mines";
+  if (height > 0.80) return "Gold_Deposits";
+  return noise(seed + 2, x, y, 6) < 0.70 ? "Grassland" : "Stone_Quary";
 }
 
 export function isPassable(terrain: Terrain): boolean {
-  return terrain !== "Lush_Lakes" && terrain !== "Big_Boulders";
+  return terrain !== "Iron_Mines" && terrain !== "Gold_Deposits";
 }
 
 export type Yield = { item: string; amount: number };
 
 export const YIELDS: Record<Terrain, Yield | null> = {
-  Pastoral_Plains: { item: "hay", amount: 1 },
-  Fertile_Forests: { item: "timber", amount: 2 },
-  Lush_Lakes: null,
-  Big_Boulders: null,
+  Grassland: { item: "Wood", amount: 1 },
+  Stone_Quary: { item: "Stone", amount: 1 },
+  Iron_Mines: { item: "Iron", amount: 1 },
+  Gold_Deposits: { item: "Gold", amount: 1 },
 };
 
 // Value noise: random numbers at coarse grid points, blended between them, so

@@ -31,12 +31,16 @@ export class Hud {
   // Cells this HUD has been told are emptied. It fills only from events, never
   // by asking the core, because the core may be ahead of what has played.
   private readonly emptied = new Set<string>();
+  private readonly inventory = new Map<string, number>();
+  private readonly list = document.createElement("ul");
 
   constructor(state: GameState) {
     this.seed = state.seed;
     // Nothing is playing yet, so reading the starting state is safe.
     for (const key of Object.keys(state.changed)) this.emptied.add(key);
     this.showPosition(state.player.x, state.player.y);
+    this.list.id = "inventory";
+    document.body.append(this.list);
   }
 
   show(event: GameEvent) {
@@ -46,6 +50,7 @@ export class Hud {
       this.emptied.add(cellKey(event.at));
       // The player is standing here, so the readout changes right now.
       this.showPosition(event.at.x, event.at.y);
+      this.addToInventory(event.item, event.amount);
     }
   }
 
@@ -55,5 +60,19 @@ export class Hud {
     element("terrain").textContent = this.emptied.has(cellKey({ x, y }))
       ? `${terrain} (emptied)`
       : terrain;
+  }
+  private addToInventory(item: string, amount: number) {
+    const total = (this.inventory.get(item) ?? 0) + amount;
+    this.inventory.set(item, total);
+
+    let row = Array.from(this.list.querySelectorAll("li")).find(
+      (li) => li.dataset.resource === item,
+    );
+    if (!row) {
+      row = document.createElement("li");
+      row.dataset.resource = item;
+      this.list.append(row);
+    }
+    row.textContent = `${item}: ${total}`;
   }
 }

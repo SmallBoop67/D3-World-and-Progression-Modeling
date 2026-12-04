@@ -12,12 +12,12 @@ const BUMP_MS = 60;
 const MARKER_COLOR = 0xf5e6a8;
 const BUMP_COLOR = 0xe0533d;
 const EMPTIED_COLOR = 0x3b3a33;
-
+const COLLECT_COLOR = 0x00cc00;
 const TERRAIN_COLORS: Record<Terrain, number> = {
-  Pastoral_Plains: 0x5d9e4a,
-  Fertile_Forests: 0x2f6b3a,
-  Lush_Lakes: 0x2d5f9e,
-  Big_Boulders: 0x6e6a66,
+  Grassland: 0x5d9e4a,
+  Stone_Quary: 0x6e6a66,
+  Iron_Mines: 0xb3a186,
+  Gold_Deposits: 0xb8a623,
 };
 
 // Enough cells to cover the view, plus a margin so that the camera can lag behind
@@ -89,9 +89,11 @@ export class GridView extends Phaser.Scene {
         this.emptied.add(cellKey(event.at));
         // Repaint now so the change shows at once. The player stands on this
         // cell, so it is also the center of the view.
+        this.collect(COLLECT_COLOR);
         this.drawCellsAround(event.at);
         return Promise.resolve();
       case "gatherFailed":
+        this.collect(BUMP_COLOR);
         return Promise.resolve();
       default:
         // A new event type fails to type-check here until it has a presentation.
@@ -149,6 +151,23 @@ export class GridView extends Phaser.Scene {
         );
       }
     }
+  }
+
+  private collect(col: number): Promise<void> {
+    this.marker.setFillStyle(col);
+    return new Promise((done) => {
+      this.tweens.add({
+        targets: this.marker,
+        x: this.marker.x + 1,
+        y: this.marker.y + 1,
+        duration: BUMP_MS,
+        yoyo: true,
+        onComplete: () => {
+          this.marker.setFillStyle(MARKER_COLOR);
+          done();
+        },
+      });
+    });
   }
 }
 
