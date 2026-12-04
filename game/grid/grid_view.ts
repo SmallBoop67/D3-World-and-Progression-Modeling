@@ -2,7 +2,7 @@
 // Input, the HUD, sound, and the order of events all live outside it.
 import Phaser from "phaser";
 import type { Cell, GameEvent, GameState, Terrain } from "../../core/mod.ts";
-import { terrainAt } from "../../core/mod.ts";
+import { cellKey, terrainAt } from "../../core/mod.ts";
 
 export const CELL_SIZE = 32;
 const VIEW_WIDTH = 800;
@@ -11,12 +11,13 @@ const WALK_MS = 120;
 const BUMP_MS = 60;
 const MARKER_COLOR = 0xf5e6a8;
 const BUMP_COLOR = 0xe0533d;
+const EMPTIED_COLOR = 0x3b3a33;
 
 const TERRAIN_COLORS: Record<Terrain, number> = {
-  grass: 0x5d9e4a,
-  forest: 0x2f6b3a,
-  water: 0x2d5f9e,
-  rock: 0x6e6a66,
+  Pastoral_Plains: 0x5d9e4a,
+  Fertile_Forests: 0x2f6b3a,
+  Lush_Lakes: 0x2d5f9e,
+  Big_Boulders: 0x6e6a66,
 };
 
 // Enough cells to cover the view, plus a margin so that the camera can lag behind
@@ -36,6 +37,7 @@ function cellCenter({ x, y }: Cell): Cell {
 export class GridView extends Phaser.Scene {
   private readonly seed: number;
   private readonly start: Cell;
+  private readonly emptied = new Set<string>();
   private ground!: Phaser.GameObjects.Graphics;
   private marker!: Phaser.GameObjects.Arc;
 
@@ -43,6 +45,7 @@ export class GridView extends Phaser.Scene {
     super("grid");
     this.seed = state.seed;
     this.start = { ...state.player };
+    for (const key of Object.keys(state.changed)) this.emptied.add(key);
   }
 
   create() {
@@ -82,6 +85,14 @@ export class GridView extends Phaser.Scene {
         return this.walk(event.to);
       case "blocked":
         return this.bump(event.at, event.toward);
+      case "gathered":
+        this.emptied.add(cellKey(event.at));
+        // Repaint now so the change shows at once. The player stands on this
+        // cell, so it is also the center of the view.
+        this.drawCellsAround(event.at);
+        return Promise.resolve();
+      case "gatherFailed":
+        return Promise.resolve();
       default:
         // A new event type fails to type-check here until it has a presentation.
         event satisfies never;
@@ -126,7 +137,10 @@ export class GridView extends Phaser.Scene {
     this.ground.clear();
     for (let y = centerY - CELLS_DOWN; y <= centerY + CELLS_DOWN; y++) {
       for (let x = centerX - CELLS_ACROSS; x <= centerX + CELLS_ACROSS; x++) {
-        this.ground.fillStyle(TERRAIN_COLORS[terrainAt(this.seed, x, y)]);
+        const color = this.emptied.has(cellKey({ x, y }))
+          ? EMPTIED_COLOR
+          : TERRAIN_COLORS[terrainAt(this.seed, x, y)];
+        this.ground.fillStyle(color);
         this.ground.fillRect(
           x * CELL_SIZE,
           y * CELL_SIZE,
