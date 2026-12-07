@@ -6,36 +6,16 @@ export type RecipeEntry = {
 export type Recipies = Record<string, RecipeEntry>;
 
 export const RECIPES: Recipies = {
-  plank: {
-    inputs: { Wood: 2 },
-    outputs: { wooden_plank: 1 },
+  Poke_Ball: {
+    inputs: { Apricorn: 4, Stone: 1 },
+    outputs: { Poke_Ball: 1 },
   },
-  stick: {
-    inputs: { Wood: 2 },
-    outputs: { wooden_plank: 1 },
+  Great_Ball: {
+    inputs: { Apricorn: 4, Iron: 1 },
+    outputs: { Great_Ball: 1 },
   },
-  wooden_pickaxe: {
-    inputs: { wooden_plank: 6, stick: 2 },
-    outputs: { wooden_pickaxe: 1 },
-  },
-  stone_pickaxe: {
-    inputs: { stone: 6, stick: 2 },
-    outputs: { stone_pickaxe: 1 },
-  },
-  iron_pickaxe: {
-    inputs: { iron: 6, stick: 2 },
-    outputs: { iron_pickaxe: 1 },
-  },
-  Anvil: {
-    inputs: { iron: 20, stone: 10, iron_pickaxe: 1 },
-    outputs: { Anvil: 1 },
-  },
-  iron_mallet: {
-    inputs: { iron: 3, stick: 1, iron_pickaxe: 1 },
-    outputs: { iron_mallet: 1 },
-  },
-  golden_crown: {
-    inputs: { gold: 10, iron: 20, Anvil: 1, iron_mallet: 1 },
-    outputs: { golden_crown: 1 },
+  Ultra_Ball: {
+    inputs: { Apricorn: 4, Gold: 1 },
+    outputs: { Ultra_Ball: 1 },
   },
 };

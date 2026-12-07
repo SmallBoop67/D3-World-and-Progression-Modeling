@@ -43,8 +43,6 @@ Deno.test("gathering twice from one cell gives nothing the second time", () => {
 });
 
 Deno.test("a failed gather on a cell with nothing changes nothing", () => {
-  // Diamonds yield nothing. The player cannot walk onto one, but state is plain
-  // data, so a test can put the player there.
   const state = standingOn(SEED, (t) => YIELDS[t] === null);
   const snapshot = JSON.parse(JSON.stringify(state));
   const at = { ...state.player };

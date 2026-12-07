@@ -3,7 +3,7 @@
 // apply() decides how, or whether, to show them over time.
 
 import { isPassable, type Terrain, terrainAt, YIELDS } from "./terrain.ts";
-import { type RecipeEntry, RECIPES } from "./recipies.ts";
+import { RECIPES } from "./recipies.ts";
 
 export type Cell = { x: number; y: number };
 

@@ -2,7 +2,7 @@
 // so the world can be effectively unbounded while saved state stays small.
 
 export type Terrain =
-  | "Diamond"
+  | "Water"
   | "Grassland"
   | "Stone_Quary"
   | "Iron_Mines"
@@ -10,25 +10,22 @@ export type Terrain =
 
 export function terrainAt(seed: number, x: number, y: number): Terrain {
   const raw = 0.65 * noise(seed, x, y, 9) + 0.35 * noise(seed + 1, x, y, 3);
-  // Every game starts at the origin, so flatten the land there. Otherwise some
-  // seeds would start inside a Diamond or walled into a pocket.
   const height = 0.5 + (raw - 0.5) * Math.min(1, Math.hypot(x, y) / 10);
-  if (height < 0.15) return "Diamond";
+  if (height < 0.15) return "Water";
   if (height < 0.30) return "Iron_Mines";
   if (height > 0.80) return "Gold_Deposits";
   return noise(seed + 2, x, y, 6) < 0.70 ? "Grassland" : "Stone_Quary";
 }
 
 export function isPassable(terrain: Terrain): boolean {
-  return terrain !== "Diamond" && terrain !== "Iron_Mines" &&
-    terrain !== "Gold_Deposits";
+  return terrain !== "Water";
 }
 
 export type Yield = { item: string; amount: number };
 
 export const YIELDS: Record<Terrain, Yield | null> = {
-  Diamond: null,
-  Grassland: { item: "Wood", amount: 1 },
+  Water: null,
+  Grassland: { item: "Apricorn", amount: 1 },
   Stone_Quary: { item: "Stone", amount: 1 },
   Iron_Mines: { item: "Iron", amount: 1 },
   Gold_Deposits: { item: "Gold", amount: 1 },

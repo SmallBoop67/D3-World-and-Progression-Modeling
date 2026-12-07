@@ -14,7 +14,7 @@ export const BUMP_COLOR = 0xe0533d;
 const EMPTIED_COLOR = 0x3b3a33;
 export const COLLECT_COLOR = 0x00cc00;
 const TERRAIN_COLORS: Record<Terrain, number> = {
-  Diamond: 0x0099ff,
+  Water: 0x0099ff,
   Grassland: 0x5d9e4a,
   Stone_Quary: 0x6e6a66,
   Iron_Mines: 0xb3a186,
