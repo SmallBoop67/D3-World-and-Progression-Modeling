@@ -6,6 +6,22 @@ export type RecipeEntry = {
 export type Recipies = Record<string, RecipeEntry>;
 
 export const RECIPES: Recipies = {
+  Stick: {
+    inputs: { Wood: 2 },
+    outputs: { Stick: 1 },
+  },
+  Wooden_Pickaxe: {
+    inputs: { Stick: 2, Wood: 3 },
+    outputs: { Wooden_Pickaxe: 1 },
+  },
+  Stone_Pickaxe: {
+    inputs: { Stick: 2, Stone: 3 },
+    outputs: { Stone_Pickaxe: 1 },
+  },
+  Iron_Pickaxe: {
+    inputs: { Stick: 2, Iron: 3 },
+    outputs: { Iron_Pickaxe: 1 },
+  },
   Poke_Ball: {
     inputs: { Apricorn: 4, Stone: 1 },
     outputs: { Poke_Ball: 1 },

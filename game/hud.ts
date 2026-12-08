@@ -9,6 +9,8 @@ import {
   terrainAt,
 } from "../core/mod.ts";
 
+import { REQUIRED_TOOL } from "../core/terrain.ts";
+
 import { BUMP_COLOR, COLLECT_COLOR } from "./grid/grid_view.ts";
 function element(id: string): HTMLElement {
   return document.getElementById(id)!;
@@ -18,14 +20,16 @@ function describe(event: GameEvent): string {
   switch (event.type) {
     case "moved":
       return `moved to ${event.to.x}, ${event.to.y}`;
-    case "blocked":
-      return `blocked by ${
-        event.terrain.replace("_", " ")
-      } at ${event.toward.x}, ${event.toward.y}`;
+    case "blocked": {
+      const tool = REQUIRED_TOOL[event.terrain];
+      return tool
+        ? `blocked by ${event.terrain}: needs ${tool}`
+        : `blocked by ${event.terrain} at ${event.toward.x}, ${event.toward.y}`;
+    }
     case "gathered":
-      return `gathered ${event.amount} ${event.item} from ${
-        event.terrain.replace("_", " ")
-      }`;
+      return `gathered ${
+        Object.entries(event.items).map(([i, a]) => `${a} ${i}`).join(", ")
+      } from ${event.terrain}`;
     case "gatherFailed":
       return event.reason === "emptied"
         ? `nothing left to gather on ${event.terrain.replace("_", " ")}`
@@ -141,7 +145,9 @@ export class Hud {
     if (event.type === "gathered") {
       this.emptied.add(cellKey(event.at));
       this.showPosition(event.at.x, event.at.y);
-      this.addToInventory(event.item, event.amount);
+      for (const [item, amount] of Object.entries(event.items)) {
+        this.addToInventory(item, amount);
+      }
     }
     if (event.type === "crafted") {
       for (const [item, amount] of Object.entries(event.inputs)) {
@@ -151,7 +157,12 @@ export class Hud {
         this.addToInventory(item, amount);
       }
     }
+    if (event.type === "escaped") {
+      this.addToInventory(event.ball, -1);
+    }
     if (event.type === "caught") {
+      this.addToInventory(event.ball, -1);
+
       const image = document.createElement("img");
       image.src = "/game/assets/vicroy.webp";
       Object.assign(image.style, {

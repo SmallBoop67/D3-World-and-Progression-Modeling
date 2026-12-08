@@ -5,22 +5,21 @@ import { standingOn } from "./test_helpers.ts";
 
 const SEED = 121;
 
-Deno.test("gathering on a yielding cell adds the item and empties the cell", () => {
+Deno.test("gathering on a yielding cell adds the items and empties the cell", () => {
   const state = standingOn(SEED, (t) => YIELDS[t] !== null);
   const at = { ...state.player };
   const { terrain } = cellNow(state, at);
-  const yields = YIELDS[terrain]!;
+  const drops = YIELDS[terrain]!;
 
   const events = apply(state, { type: "gather" });
 
-  assertEquals(state.inventory, { [yields.item]: yields.amount });
+  assertEquals(state.inventory, drops);
   assertEquals(cellNow(state, at).emptied, true);
   assertEquals(events, [{
     type: "gathered",
     at,
     terrain,
-    item: yields.item,
-    amount: yields.amount,
+    items: drops,
   }]);
 });
 

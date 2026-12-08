@@ -2,7 +2,13 @@
 // once, and the events it returns are a record of what happened. Whoever called
 // apply() decides how, or whether, to show them over time.
 
-import { isPassable, type Terrain, terrainAt, YIELDS } from "./terrain.ts";
+import {
+  canEnter,
+  isPassable,
+  type Terrain,
+  terrainAt,
+  YIELDS,
+} from "./terrain.ts";
 import { RECIPES } from "./recipies.ts";
 import { type Ball, tryCapture } from "./capture.ts";
 
@@ -35,8 +41,7 @@ export type GameEvent =
     type: "gathered";
     at: Cell;
     terrain: Terrain;
-    item: string;
-    amount: number;
+    items: Record<string, number>;
   }
   | {
     type: "gatherFailed";
@@ -100,7 +105,7 @@ function move(state: GameState, direction: Direction): GameEvent[] {
   const from = { ...state.player };
   const to = { x: from.x + step.x, y: from.y + step.y };
   const terrain = terrainAt(state.seed, to.x, to.y);
-  if (!isPassable(terrain)) {
+  if (!isPassable(terrain) || !canEnter(state.inventory, terrain)) {
     return [{ type: "blocked", at: from, toward: to, terrain }];
   }
   state.player.x = to.x;
@@ -117,21 +122,15 @@ function gather(state: GameState, ball: Ball): GameEvent[] {
   if (emptied) {
     return [{ type: "gatherFailed", at, terrain, reason: "emptied" }];
   }
-  const yields = YIELDS[terrain];
-  if (yields === null) {
+  const drops = YIELDS[terrain];
+  if (drops === null) {
     return [{ type: "gatherFailed", at, terrain, reason: "nothing" }];
   }
-  // Both failures returned above without touching state. Only success writes.
-  state.inventory[yields.item] = (state.inventory[yields.item] ?? 0) +
-    yields.amount;
+  for (const [item, amount] of Object.entries(drops)) {
+    state.inventory[item] = (state.inventory[item] ?? 0) + amount;
+  }
   state.changed[cellKey(at)] = "emptied";
-  return [{
-    type: "gathered",
-    at,
-    terrain,
-    item: yields.item,
-    amount: yields.amount,
-  }];
+  return [{ type: "gathered", at, terrain, items: { ...drops } }];
 }
 
 export function cellKey(c: Cell): string {

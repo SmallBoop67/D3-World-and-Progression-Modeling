@@ -20,7 +20,6 @@ export function tryCapture(state: GameState, ball: Ball): GameEvent[] | null {
   if ((state.inventory[ball] ?? 0) < 1) {
     return [{ type: "catchFailed", reason: "noBall", ball }];
   }
-  state.inventory[ball] -= 1;
   const chance = CATCH_CHANCE[ball];
   const roll = gridValue(state.seed + 99, state.attempts, 0);
   state.attempts += 1;

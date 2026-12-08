@@ -17,18 +17,31 @@ export function terrainAt(seed: number, x: number, y: number): Terrain {
   return noise(seed + 2, x, y, 6) < 0.70 ? "Grassland" : "Stone_Quary";
 }
 
+export const REQUIRED_TOOL: Partial<Record<Terrain, string>> = {
+  Stone_Quary: "Wooden_Pickaxe",
+  Iron_Mines: "Stone_Pickaxe",
+  Gold_Deposits: "Iron_Pickaxe",
+};
+
 export function isPassable(terrain: Terrain): boolean {
   return terrain !== "Water";
 }
 
-export type Yield = { item: string; amount: number };
+export function canEnter(
+  inventory: Record<string, number>,
+  terrain: Terrain,
+): boolean {
+  const tool = REQUIRED_TOOL[terrain];
+  return !tool || (inventory[tool] ?? 0) > 0;
+}
+export type Drops = Record<string, number>;
 
-export const YIELDS: Record<Terrain, Yield | null> = {
+export const YIELDS: Record<Terrain, Drops | null> = {
   Water: null,
-  Grassland: { item: "Apricorn", amount: 1 },
-  Stone_Quary: { item: "Stone", amount: 1 },
-  Iron_Mines: { item: "Iron", amount: 1 },
-  Gold_Deposits: { item: "Gold", amount: 1 },
+  Grassland: { Apricorn: 2, Wood: 1 },
+  Stone_Quary: { Stone: 1 },
+  Iron_Mines: { Iron: 1 },
+  Gold_Deposits: { Gold: 1 },
 };
 
 // Value noise: random numbers at coarse grid points, blended between them, so
