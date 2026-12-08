@@ -4,3 +4,4 @@
 export * from "./rules.ts";
 export * from "./terrain.ts";
 export * from "./recipies.ts";
+export * from "./capture.ts";

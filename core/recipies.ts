@@ -11,11 +11,11 @@ export const RECIPES: Recipies = {
     outputs: { Poke_Ball: 1 },
   },
   Great_Ball: {
-    inputs: { Apricorn: 4, Iron: 1 },
+    inputs: { Apricorn: 4, Iron: 1, Poke_Ball: 1 },
     outputs: { Great_Ball: 1 },
   },
   Ultra_Ball: {
-    inputs: { Apricorn: 4, Gold: 1 },
+    inputs: { Apricorn: 4, Gold: 1, Great_Ball: 1 },
     outputs: { Ultra_Ball: 1 },
   },
 };

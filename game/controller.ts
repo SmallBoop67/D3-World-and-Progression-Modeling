@@ -1,4 +1,4 @@
-import { apply, type Command, type Direction } from "../core/mod.ts";
+import { apply, type Ball, type Command, type Direction } from "../core/mod.ts";
 import type { GameState } from "../core/mod.ts";
 import type { Presenter } from "./presenter.ts";
 
@@ -18,6 +18,7 @@ export class Controller {
   // A tap made during a walk, kept until the presenter is free.
   private pressed: Command | null = null;
   private held: Direction[] = [];
+  private ball: Ball = "Poke_Ball";
   // Runs when nothing is playing and no next command has started, so it is safe
   // to read the core here. During playback, the core is ahead of what the player
   // has seen, and reading it would show the future.
@@ -35,7 +36,9 @@ export class Controller {
     addEventListener("keyup", (event) => this.keyUp(event));
     addEventListener("blur", () => this.held = []);
   }
-
+  selectBall(ball: Ball) {
+    this.ball = ball;
+  }
   craft(recipe: string) {
     this.pressed = { type: "craft", recipe };
     this.next();
@@ -46,7 +49,7 @@ export class Controller {
     // A letter key, so buttons that keep Space and Enter are left alone.
     if (event.key.toLowerCase() === "g") {
       if (event.repeat) return;
-      this.pressed = { type: "gather" };
+      this.pressed = { type: "gather", ball: this.ball };
       this.next();
       return;
     }

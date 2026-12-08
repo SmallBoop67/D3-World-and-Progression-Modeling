@@ -1,4 +1,7 @@
 import {
+  type Ball,
+  BALLS,
+  CATCH_CHANCE,
   cellKey,
   type GameEvent,
   type GameState,
@@ -16,23 +19,38 @@ function describe(event: GameEvent): string {
     case "moved":
       return `moved to ${event.to.x}, ${event.to.y}`;
     case "blocked":
-      return `blocked by ${event.terrain} at ${event.toward.x}, ${event.toward.y}`;
+      return `blocked by ${
+        event.terrain.replace("_", " ")
+      } at ${event.toward.x}, ${event.toward.y}`;
     case "gathered":
-      return `gathered ${event.amount} ${event.item} from ${event.terrain}`;
+      return `gathered ${event.amount} ${event.item} from ${
+        event.terrain.replace("_", " ")
+      }`;
     case "gatherFailed":
       return event.reason === "emptied"
-        ? `nothing left to gather on ${event.terrain}`
-        : `nothing to gather on ${event.terrain}`;
+        ? `nothing left to gather on ${event.terrain.replace("_", " ")}`
+        : `nothing to gather on ${event.terrain.replace("_", " ")}`;
     case "crafted":
-      return `crafted ${event.recipe} from ${
+      return `crafted ${event.recipe.replace("_", " ")} from ${
         Object.entries(event.inputs)
           .map(([item, amount]) => `${amount} ${item}`)
           .join(", ")
       }`;
     case "craftFailed":
       return event.reason === "missingInputs"
-        ? `cannot craft ${event.recipe}: missing inputs`
-        : `cannot craft ${event.recipe}: unknown recipe`;
+        ? `cannot craft ${event.recipe.replace("_", " ")}: missing inputs`
+        : `cannot craft ${event.recipe.replace("_", " ")}: unknown recipe`;
+
+    case "caught":
+      return `caught it with a ${
+        event.ball.replace("_", " ")
+      } after ${event.attempts} tries!`;
+    case "escaped":
+      return `it broke free from the ${event.ball.replace("_", " ")} (${
+        Math.round(event.chance * 100)
+      }% chance)`;
+    case "catchFailed":
+      return `no ${event.ball.replace("_", " ")} left`;
   }
 }
 
@@ -50,7 +68,11 @@ export class Hud {
     inputs: Record<string, number>;
   }[] = [];
 
-  constructor(state: GameState, onCraft: (recipe: string) => void) {
+  constructor(
+    state: GameState,
+    onCraft: (recipe: string) => void,
+    onSelectBall: (ball: Ball) => void,
+  ) {
     this.seed = state.seed;
     for (const key of Object.keys(state.changed)) this.emptied.add(key);
     this.showPosition(state.player.x, state.player.y);
@@ -71,7 +93,7 @@ export class Hud {
       const cost = Object.entries(recipe.inputs)
         .map(([item, amount]) => `${amount} ${item}`)
         .join(", ");
-      button.textContent = `Craft ${name}: (${cost})`;
+      button.textContent = `Craft ${name.replace("_", " ")}: (${cost})`;
       button.addEventListener("click", (event) => {
         onCraft(name);
         if (event.detail > 0) button.blur();
@@ -82,6 +104,35 @@ export class Hud {
     this.colorCraftButtons();
 
     element("hud").append(crafting);
+
+    const balls = document.createElement("div");
+    const ballButtons = new Map<Ball, HTMLButtonElement>();
+    const highlight = (ball: Ball) => {
+      for (const [b, btn] of ballButtons) {
+        btn.style.outline = b === ball ? "3px solid #fff" : "none";
+      }
+    };
+    const pick = (ball: Ball) => {
+      onSelectBall(ball);
+      highlight(ball);
+    };
+    for (const ball of BALLS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.style.display = "block";
+      button.style.marginBottom = "0.5rem";
+      button.textContent = `${ball.replace("_", " ")} (${
+        Math.round(CATCH_CHANCE[ball] * 100)
+      }% catch)`;
+      button.addEventListener("click", (event) => {
+        pick(ball);
+        if (event.detail > 0) button.blur();
+      });
+      ballButtons.set(ball, button);
+      balls.append(button);
+    }
+    element("hud").append(balls);
+    highlight("Poke_Ball");
   }
 
   show(event: GameEvent) {
@@ -100,14 +151,27 @@ export class Hud {
         this.addToInventory(item, amount);
       }
     }
+    if (event.type === "caught") {
+      const image = document.createElement("img");
+      image.src = "/game/assets/vicroy.webp";
+      Object.assign(image.style, {
+        position: "fixed",
+        top: "50%",
+        left: "50%",
+        transform: "translate(-50%, -50%)",
+        width: "90vw",
+        zIndex: "1000",
+      });
+      document.body.append(image);
+    }
   }
 
   private showPosition(x: number, y: number) {
     element("position").textContent = `${x}, ${y}`;
     const terrain = terrainAt(this.seed, x, y);
     element("terrain").textContent = this.emptied.has(cellKey({ x, y }))
-      ? `${terrain} (emptied)`
-      : terrain;
+      ? `${terrain.replace("_", " ")} (emptied)`
+      : terrain.replace("_", " ");
   }
 
   private addToInventory(item: string, amount: number) {

@@ -2,7 +2,7 @@
 // Input, the HUD, sound, and the order of events all live outside it.
 import Phaser from "phaser";
 import type { Cell, GameEvent, GameState, Terrain } from "../../core/mod.ts";
-import { cellKey, terrainAt } from "../../core/mod.ts";
+import { cellKey, targetCell, terrainAt } from "../../core/mod.ts";
 
 export const CELL_SIZE = 32;
 const VIEW_WIDTH = 800;
@@ -41,12 +41,20 @@ export class GridView extends Phaser.Scene {
   private readonly emptied = new Set<string>();
   private ground!: Phaser.GameObjects.Graphics;
   private marker!: Phaser.GameObjects.Arc;
+  private target?: Phaser.GameObjects.Image;
+  private readonly captured: boolean;
+  onCreated: () => void = () => {};
 
   constructor(state: GameState) {
     super("grid");
+    this.captured = state.captured;
     this.seed = state.seed;
     this.start = { ...state.player };
     for (const key of Object.keys(state.changed)) this.emptied.add(key);
+  }
+
+  preload() {
+    this.load.image("target", "/game/assets/target.png");
   }
 
   create() {
@@ -55,6 +63,11 @@ export class GridView extends Phaser.Scene {
     this.marker = this.add.circle(x, y, CELL_SIZE * 0.35, MARKER_COLOR);
     this.cameras.main.startFollow(this.marker, true, 0.2, 0.2);
     this.drawCellsAround(this.start);
+    if (!this.captured) {
+      const t = cellCenter(targetCell);
+      this.target = this.add.image(t.x, t.y, "target").setDepth(1);
+      this.target.setScale((CELL_SIZE * 1.5) / this.target.height);
+    }
     this.fitToDisplay();
   }
 
@@ -102,6 +115,13 @@ export class GridView extends Phaser.Scene {
       case "craftFailed":
         this.collect(BUMP_COLOR);
         return Promise.resolve();
+      case "caught":
+        this.target?.destroy();
+        return this.collect(COLLECT_COLOR);
+      case "escaped":
+      case "catchFailed":
+        return this.collect(BUMP_COLOR);
+
       default:
         // A new event type fails to type-check here until it has a presentation.
         event satisfies never;
@@ -186,6 +206,7 @@ export function startGridView(
 ): Promise<GridView> {
   return new Promise((ready) => {
     const view = new GridView(state);
+
     new Phaser.Game({
       type: Phaser.AUTO,
       parent,

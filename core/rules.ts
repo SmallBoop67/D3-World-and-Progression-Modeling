@@ -4,6 +4,7 @@
 
 import { isPassable, type Terrain, terrainAt, YIELDS } from "./terrain.ts";
 import { RECIPES } from "./recipies.ts";
+import { type Ball, tryCapture } from "./capture.ts";
 
 export type Cell = { x: number; y: number };
 
@@ -16,12 +17,14 @@ export type GameState = {
   player: Cell;
   inventory: Record<string, number>;
   changed: Record<string, string>;
+  captured: boolean;
+  attempts: number;
 };
 
 // Command: https://gameprogrammingpatterns.com/command.html
 export type Command =
   | { type: "move"; direction: Direction }
-  | { type: "gather" }
+  | { type: "gather"; ball?: Ball }
   | { type: "craft"; recipe: string };
 
 // Domain Event: https://martinfowler.com/eaaDev/DomainEvent.html
@@ -51,7 +54,10 @@ export type GameEvent =
     type: "craftFailed";
     recipe: string;
     reason: "missingInputs" | "unknownRecipe";
-  };
+  }
+  | { type: "caught"; ball: Ball; attempts: number }
+  | { type: "escaped"; ball: Ball; chance: number }
+  | { type: "catchFailed"; reason: "noBall"; ball: Ball };
 
 const STEPS: Record<Direction, Cell> = {
   north: { x: 0, y: -1 },
@@ -62,16 +68,24 @@ const STEPS: Record<Direction, Cell> = {
 
 // Singleton, avoided on purpose: tests make as many games as they need. https://gameprogrammingpatterns.com/singleton.html
 export function newGame(seed: number): GameState {
-  return { seed, player: { x: 0, y: 0 }, inventory: {}, changed: {} };
+  return {
+    seed,
+    player: { x: 0, y: 0 },
+    inventory: {},
+    changed: {},
+    captured: false,
+    attempts: 0,
+  };
 }
 
 // The single way in. It updates the state it is given and returns the events.
 export function apply(state: GameState, command: Command): GameEvent[] {
+  if (state.captured) return [];
   switch (command.type) {
     case "move":
       return move(state, command.direction);
     case "gather":
-      return gather(state);
+      return gather(state, command.ball ?? "Poke_Ball");
     case "craft":
       return craft(state, command.recipe);
   }
@@ -94,8 +108,10 @@ function move(state: GameState, direction: Direction): GameEvent[] {
   return [{ type: "moved", from, to }];
 }
 
-function gather(state: GameState): GameEvent[] {
+function gather(state: GameState, ball: Ball): GameEvent[] {
   // As in move(), the event gets its own copy of the cell.
+  const capture = tryCapture(state, ball);
+  if (capture) return capture;
   const at = { ...state.player };
   const { terrain, emptied } = cellNow(state, at);
   if (emptied) {
