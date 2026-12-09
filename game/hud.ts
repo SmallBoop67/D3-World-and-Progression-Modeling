@@ -42,7 +42,11 @@ function describe(event: GameEvent): string {
       }`;
     case "craftFailed":
       return event.reason === "missingInputs"
-        ? `cannot craft ${event.recipe.replace("_", " ")}: missing inputs`
+        ? `cannot craft ${event.recipe.replace("_", " ")}: missing ${
+          Object.entries(event.missingInputs ?? 0).map(([item, amount]) =>
+            `${amount} ${item}`
+          ).join(", ")
+        }`
         : `cannot craft ${event.recipe.replace("_", " ")}: unknown recipe`;
 
     case "caught":

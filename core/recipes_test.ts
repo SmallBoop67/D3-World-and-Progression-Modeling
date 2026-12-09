@@ -48,6 +48,7 @@ Deno.test("crafting without the inputs fails and changes nothing", () => {
     type: "craftFailed",
     recipe: name,
     reason: "missingInputs",
+    missingInputs: { ...RECIPES[name].inputs },
   }]);
 });
 

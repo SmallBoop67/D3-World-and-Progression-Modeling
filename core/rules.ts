@@ -59,6 +59,7 @@ export type GameEvent =
     type: "craftFailed";
     recipe: string;
     reason: "missingInputs" | "unknownRecipe";
+    missingInputs?: Record<string, number>;
   }
   | { type: "caught"; ball: Ball; attempts: number }
   | { type: "escaped"; ball: Ball; chance: number }
@@ -150,7 +151,7 @@ export function cellNow(
 
 function craft(state: GameState, recipeName: string): GameEvent[] {
   const recipe = RECIPES[recipeName];
-  if (!recipe) {
+  if (Object.hasOwn(RECIPES, recipeName) === false) {
     return [{
       type: "craftFailed",
       recipe: recipeName,
@@ -163,6 +164,7 @@ function craft(state: GameState, recipeName: string): GameEvent[] {
         type: "craftFailed",
         recipe: recipeName,
         reason: "missingInputs",
+        missingInputs: whatIsMissing(state, recipe),
       }];
     }
   }
@@ -175,7 +177,19 @@ function craft(state: GameState, recipeName: string): GameEvent[] {
   return [{
     type: "crafted",
     recipe: recipeName,
-    inputs: recipe.inputs,
-    outputs: recipe.outputs,
+    inputs: { ...recipe.inputs },
+    outputs: { ...recipe.outputs },
   }];
+}
+
+export function whatIsMissing(
+  state: GameState,
+  recipe: { inputs: Record<string, number> },
+): Record<string, number> {
+  const missing: Record<string, number> = {};
+  for (const [item, amount] of Object.entries(recipe.inputs)) {
+    const have = state.inventory[item] ?? 0;
+    if (have < amount) missing[item] = amount - have;
+  }
+  return missing;
 }
